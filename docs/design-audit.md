@@ -280,3 +280,122 @@ systems in lock-step, the clock advances and the b-orbit count updates, Same/Fit
 scale bars render correctly, and the clock persists across tab switches with no
 console errors. Screenshots in `docs/gate-b/`:
 `01-topdown-same-scale.jpg`, `02-topdown-fit-each.jpg`.
+
+## 12. Milestone C — observer geometry and sky (implemented)
+
+Milestone C replaces the surface-tab placeholders with a validated 3D observer
+model and a 2D sky projection, shared by both sky tabs. The engine is pure and
+unit-tested; React only renders its output.
+
+### 12.1 Coordinate frame, units, and assumptions
+
+- Right-handed **system frame**: star at the origin, all orbits circular and
+  coplanar in `z = 0`, `+z` the orbital north pole. Units are kilometres; angles
+  stay in radians until a formatter rounds them (`src/sim/observer.ts`).
+- **Tidal lock + zero obliquity:** each planet keeps one face to the star (fixed
+  substellar point) and spins about `+z`, so its equator lies in the orbital
+  plane. Disclosed in the UI as a modelled sky, not a real-date ephemeris.
+- **Surface spot** = (latitude φ from the equator, longitude λ east of the
+  substellar meridian). Local up
+  `= cosφcosλ·ŝ + cosφsinλ·ê₀ + sinφ·ẑ` (ŝ = substellar dir, ê₀ = NORTH×ŝ);
+  the observer stands at `planetCentre + R·up`.
+
+### 12.2 Derived sky quantities (not hard-coded)
+
+- **Altitude** = `asin(dir·up)` — derived from local up and the true body
+  direction, never from latitude. Resolves §8.6: the screenshot's "alt 14°" is
+  gone; a lat-14° substellar-meridian spot yields a ~76°, not 14°, star altitude
+  (`observer.test.ts`).
+- **Angular diameter** = `2·asin(R/d)` with the ratio clamped to [0,1]
+  (`angularRadius`) — adopts §8.5's `asin` over the mockup's `atan`.
+- **Phase** from star–body–observer geometry: `illum = (1+cos α)/2`, `α` via a
+  clamped `acos`.
+- **Below-horizon / partial clipping:** a body is visible when
+  `alt + angRadius > 0`; fully clear when `alt − angRadius > 0`. At the geometric
+  terminator the star centre sits a fraction of a degree **below** the horizon
+  from the finite surface offset, and only its upper limb shows — verified.
+- **Polar singularity** handled: at |φ| → 90° a stable tangent basis is derived
+  from the substellar reference instead of the collapsed NORTH projection.
+
+### 12.3 Gate C angular fixture (independently recomputed)
+
+Constructed c-between-star-and-e alignment, observer at e's substellar surface
+(`observer.test.ts`), recomputed from the adopted constants:
+
+| Quantity | Computed | Draft baseline |
+| --- | --- | --- |
+| Star angular diameter | 2.175° | ≈ 2.175° |
+| Planet c angular diameter | 0.399° | ≈ 0.400° |
+| Ratio c / star | 0.184 | ≈ 0.184 |
+
+c is at the zenith, nearer than the star, and back-lit (0 % illuminated) — i.e.
+transiting. Not a dated predicted event.
+
+### 12.4 Projection (declared)
+
+- **FOV is horizontal:** the panel spans 40° of azimuth across its pixel width;
+  the vertical FOV follows from the aspect ratio (`verticalFovRad`), so the
+  projection is isotropic and disks stay circular on resize (resolves §9 "FOV
+  axis"). `src/sim/projection.ts`.
+- **Gnomonic** projection: great circles (the horizon) map to straight lines; an
+  on-axis disk projects to radius `f·tan(ρ)`, matched to an independent fixture
+  within one pixel (`projection.test.ts`). The camera keeps the horizon level
+  (camera-up = world up minus its boresight component), with a fallback near the
+  zenith/nadir. Directions behind the image plane are reported unprojectable.
+- Layer order enforces the science: sky → bodies far→near (nearer disks occult
+  farther, e.g. transits) → **ground drawn on top** (clips disks dipping below
+  the horizon) → labels + a stroke-only selection ring, which never enlarge an
+  occluding disk. Occlusion is by physical disk radius only.
+
+### 12.5 Controls, picker, keyboard
+
+- Standing-on / looking-toward / star-facing–dark-side selectors; the look-at
+  list **excludes the observer's own planet**.
+- **Surface picker** (`SurfacePicker.tsx`): an orthographic hemisphere — day
+  from the star (centre = substellar), night from the far side
+  (centre = antistellar), north up. Distance from centre is the angle from the
+  sub-point, so the rim is the terminator. *Departure from the mockup, recorded:*
+  the mockup labelled "substellar" at the top; here the sub-point is the disk
+  **centre**, which makes "distance from centre = angle from the star" literally
+  true. Coordinate math is the pure, round-trip-tested `pickerMap.ts`.
+- **Keyboard alternative:** latitude and longitude range sliders drive the same
+  spot as the pointer; the hemisphere toggle mirrors the spot across the
+  terminator, preserving latitude.
+
+### 12.6 Shared geometry, honesty labelling
+
+- One pure `buildScene` (`src/sim/skyScene.ts`) feeds the sky, the minimap sight
+  line, the measured-facts list, and "Visible right now" — they cannot disagree,
+  and empty visibility renders an explicit deep-night message (no stale values).
+- **What We Know and Speculation call it with identical inputs** and share the
+  React instance, so geometry is identical at identical state; only the artwork
+  differs (neutral measured disks vs. illustrative eyeball-planet tints).
+- Labels: measured inputs (size, gravity, period, distance) vs. **modeled**
+  altitude/angular-size/phase/visibility (tagged in the facts list) vs.
+  speculative surfaces (Speculation disclaimer). Badge remains "Measured sizes ·
+  modeled sky".
+- **Earth (resolves §9 "Earth bearing"):** kept as a selectable target but drawn
+  as an unresolved point at a fixed illustrative bearing (`EARTH_BEARING_RAD =
+  1.05`, from the mockup's `EARTH_DIR`), explicitly labelled "illustrative
+  bearing (not a computed line of sight)".
+
+### 12.7 Milestone C evidence
+
+`npm run typecheck`, `npm run lint` (0 warnings), `npm test` (**82 tests**,
++45 for C across `vec3`, `observer`, `projection`, `pickerMap`, `skyScene`), and
+`npm run build` all pass. Verified in Chrome via `vite preview` (production build,
+1440×900) with no app console errors (only the known Chrome-extension
+message-channel warning at origin `:0:0`). Reproducible paused scenes at T+0 in
+`docs/gate-c/`:
+
+- `01-whatweknow-e-sky.jpg` — sky from e: the red dwarf low over the horizon
+  (star ⌀ 2.17°, alt 8°), ground, facts, minimap, and visibility.
+- `02-speculation-e-shared-geometry.jpg` — Speculation at the same state:
+  identical geometry, illustrative picker/sky artwork.
+- `03-whatweknow-dark-side.jpg` — night hemisphere; the star is 8° below the
+  horizon and the sky is deep night.
+- `04-selection-ring-planet-g.png` — looking toward planet G: a physically small
+  disk with a stroke-only selection ring that does not enlarge it.
+- `05-below-horizon-target.jpg` — looking toward a below-horizon planet: the view
+  is correctly all ground.
+
