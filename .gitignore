@@ -1,0 +1,36 @@
+# --- Dev-time / private: never publish (per 04-trappist-plan-final.md) ---
+.mcp.json              # local Claude Design MCP config (may hold secrets/paths)
+04-trappist-plan-final.md   # private planning note; Claude Code reads it from disk
+design-ref/            # design PNGs, prior planning docs, raw exports
+_planning/             # any other private notes
+*.local.md
+
+# --- Secrets / credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+aws-exports.*
+
+# --- Node / build ---
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+.cache/
+
+# --- Infra (AWS CDK) ---
+cdk.out/
+cdk.context.json
+
+# --- Editor / OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
