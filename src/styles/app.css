@@ -288,6 +288,152 @@ body,
   text-anchor: end;
 }
 
+/* — surface: sky view (SVG) — */
+.sky {
+  /* Illustrative modeled-sky colours — not a measured spectrum. */
+  --sky-day: #cbd6e1;
+  --sky-night: #161d27;
+  --sky-disk-edge: color-mix(in srgb, #10151b 45%, transparent);
+}
+.sky-ground {
+  fill: #10151a;
+}
+.sky-readout {
+  fill: color-mix(in srgb, #10151b 72%, transparent);
+  font-size: 13px;
+  font-family: var(--font-heading);
+}
+.sky-label {
+  fill: color-mix(in srgb, #10151b 78%, transparent);
+  font-family: var(--font-heading);
+  font-size: 13px;
+}
+.sky-earth {
+  fill: #eef4ff;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}
+.sky-select {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+/* — surface: picker (SVG) — */
+.surface-cols {
+  /* Day-hemisphere disk fill for the "What We Know" picker (measured mode). */
+  --picker-fill: color-mix(in srgb, var(--color-accent) 26%, #ffffff);
+}
+.picker-grid line,
+.picker-grid circle {
+  fill: none;
+  stroke: color-mix(in srgb, #10151b 26%, transparent);
+  stroke-width: 1;
+}
+.picker-marker circle {
+  fill: none;
+  stroke: #10151b;
+  stroke-width: 1.5;
+}
+.picker-marker line {
+  stroke: #10151b;
+  stroke-width: 1.5;
+}
+.picker-cardinal {
+  fill: color-mix(in srgb, var(--color-text) 60%, transparent);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.picker-note {
+  fill: color-mix(in srgb, var(--color-text) 60%, transparent);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.picker-summary {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
+  text-wrap: pretty;
+}
+.slider {
+  width: 100%;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* — surface: facts + visibility — */
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fact-tag {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.facts-note {
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  text-wrap: pretty;
+}
+.visible-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.visible-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.visible-glyph {
+  color: var(--color-accent);
+  flex: none;
+}
+.visible-empty {
+  font-size: 12.5px;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+
+/* — surface: minimap (SVG) — */
+.mini-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 14%, transparent);
+  stroke-width: 1;
+}
+.mini-dot {
+  fill: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.mini-dot-me {
+  fill: var(--color-accent);
+  stroke: var(--color-bg);
+  stroke-width: 1;
+}
+.mini-sight {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.mini-label {
+  fill: var(--color-accent);
+  font-family: var(--font-heading);
+  font-size: 12px;
+}
+
 /* — comparison-table extras — */
 .table-body-name {
   font-weight: 400;
