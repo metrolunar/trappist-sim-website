@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="TRAPPIST-1 orrery">
+  <rect width="32" height="32" fill="#f2f2f3" />
+  <g fill="none" stroke="#5980a6" stroke-width="1">
+    <circle cx="16" cy="16" r="6" />
+    <circle cx="16" cy="16" r="10" />
+    <circle cx="16" cy="16" r="14" />
+  </g>
+  <circle cx="16" cy="16" r="3.5" fill="#416180" />
+  <circle cx="22" cy="16" r="1.6" fill="#1d1f20" />
+  <circle cx="16" cy="6" r="1.4" fill="#1d1f20" />
+  <circle cx="6.7" cy="19" r="1.4" fill="#1d1f20" />
+</svg>
