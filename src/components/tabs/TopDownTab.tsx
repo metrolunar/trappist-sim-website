@@ -1,20 +1,27 @@
 /*
- * Top-Down tab shell: side-by-side orrery of TRAPPIST-1 and Jupiter's Galilean
- * moons at a shared scale, a resonant-chains explainer, and the comparison
- * tables below.
+ * Top-Down tab: side-by-side orrery of TRAPPIST-1 and Jupiter's Galilean moons
+ * at a shared (or independent) scale, a resonant-chains explainer, and the
+ * sourced comparison tables below.
  *
- * Milestone A renders the full layout, controls, and editorial copy. The scaled
- * SVG orrery and the sourced comparison tables are placeholders here — the
- * animated same/fit-scale renderer and the cited dataset land in Milestone B.
+ * The Same/Fit toggle drives the renderer directly. Orrery markers animate from
+ * the one shared clock; the tables and caption are generated from the cited
+ * datasets.
  */
 import { useState } from 'react';
 import { Blueprint } from '../../render/Blueprint';
-import { Placeholder } from '../../render/Placeholder';
+import { Orrery } from '../../render/Orrery';
+import { PlanetTable, MoonTable } from './ComparisonTables';
 import { RESONANCE_CHAIN } from '../../data/bodies';
+import { diameterKm, formatKm } from '../../data/derive';
+import { TRAPPIST_STAR } from '../../data/trappist';
+import { JUPITER } from '../../data/galilean';
+import type { ScaleMode } from '../../sim/scale';
+
+const STAR_DIAMETER = formatKm(diameterKm(TRAPPIST_STAR));
+const JUPITER_DIAMETER = formatKm(diameterKm(JUPITER));
 
 export function TopDownTab(): JSX.Element {
-  // Local, presentational scale toggle; wired to the renderer in Milestone B.
-  const [scale, setScale] = useState<'same' | 'fit'>('same');
+  const [scale, setScale] = useState<ScaleMode>('same');
 
   return (
     <div
@@ -26,7 +33,9 @@ export function TopDownTab(): JSX.Element {
       <div className="panel-row">
         <div className="grow">
           <div className="panel-head">
-            <h3 style={{ margin: 0 }}>Two compact systems, same scale</h3>
+            <h3 style={{ margin: 0 }}>
+              {scale === 'same' ? 'Two compact systems, same scale' : 'Two compact systems, fit each'}
+            </h3>
             <div className="seg" role="group" aria-label="Scale mode">
               <label className="seg-opt">
                 <input
@@ -50,24 +59,15 @@ export function TopDownTab(): JSX.Element {
           </div>
 
           <Blueprint style={{ height: 'min(48vh, 460px)' }}>
-            <Placeholder
-              kicker="Milestone B"
-              title="Scaled orrery"
-              note={
-                scale === 'same'
-                  ? 'TRAPPIST-1 and Jupiter drawn at one shared km/pixel, with animated orbital positions and a scale bar.'
-                  : 'Fit-each mode scales each system independently; the disclosure that scales differ appears here.'
-              }
-              minHeight="100%"
-            />
+            <Orrery mode={scale} />
           </Blueprint>
 
           <p className="caption">
-            The TRAPPIST-1 star is only about the size of Jupiter (⌀166,000&nbsp;km
-            vs 139,820&nbsp;km) — yet it holds seven planets. Their orbits are a
+            The TRAPPIST-1 star is only about the size of Jupiter (⌀{STAR_DIAMETER}{' '}
+            vs {JUPITER_DIAMETER}) — yet it holds seven planets. Their orbits are a
             few times wider than Jupiter&rsquo;s Galilean moons, but the whole
             system would still fit comfortably inside Mercury&rsquo;s orbit. Bodies
-            are drawn larger than scale so they read; orbit radii are to scale.
+            are drawn as fixed-size markers so they read; orbit radii are to scale.
           </p>
         </div>
 
@@ -100,23 +100,13 @@ export function TopDownTab(): JSX.Element {
           <div className="card-kicker" style={{ marginBottom: 6 }}>
             TRAPPIST-1 planets — b through h
           </div>
-          <Placeholder
-            kicker="Milestone B"
-            title="Comparison table"
-            note="Orbit (AU), period, diameter, mass, gravity, and near-resonance per planet — generated from the cited Agol et al. 2021 snapshot."
-            minHeight={200}
-          />
+          <PlanetTable />
         </div>
         <div style={{ flex: 1, minWidth: 300 }}>
           <div className="card-kicker" style={{ marginBottom: 6 }}>
             Jupiter — Galilean moons
           </div>
-          <Placeholder
-            kicker="Milestone B"
-            title="Comparison table"
-            note="Orbit (km), period, and diameter for Io, Europa, Ganymede, and Callisto — from separately cited JPL data."
-            minHeight={200}
-          />
+          <MoonTable />
         </div>
       </div>
     </div>

@@ -3,13 +3,13 @@
  * the five speeds, and the elapsed-time readout. It reads and writes the one
  * shared clock, so playback state is identical across tabs.
  *
- * Milestone A: the toggles are live; time does not yet advance and stepping is
- * inert (the integration loop and documented fixed step land in Milestone B).
- * The clock reads T + 0.00 d until then — see docs/design-audit.md.
+ * Stepping applies a documented fixed ±0.05 d nudge and pauses playback (see
+ * STEP_DAYS in sim/clock.ts).
  */
 import { useAppState } from '../state/store';
 import {
   SPEEDS_DAYS_PER_SEC,
+  STEP_DAYS,
   formatElapsed,
   formatOrbitsOfB,
 } from '../sim/clock';
@@ -39,9 +39,9 @@ export function TransportBar(): JSX.Element {
         <button
           type="button"
           className="btn btn-secondary btn-icon"
-          title="Step back (Milestone B)"
-          aria-label="Step back"
-          disabled
+          title={`Step back ${STEP_DAYS} d (pauses)`}
+          aria-label={`Step back ${STEP_DAYS} days`}
+          onClick={() => dispatch({ type: 'step', dir: -1 })}
         >
           <svg width="15" height="15" viewBox="0 0 15 15" fill="currentColor">
             <path d="M4 3v9H2.5V3zM12 3v9L5.5 7.5z" />
@@ -70,9 +70,9 @@ export function TransportBar(): JSX.Element {
         <button
           type="button"
           className="btn btn-secondary btn-icon"
-          title="Step forward (Milestone B)"
-          aria-label="Step forward"
-          disabled
+          title={`Step forward ${STEP_DAYS} d (pauses)`}
+          aria-label={`Step forward ${STEP_DAYS} days`}
+          onClick={() => dispatch({ type: 'step', dir: 1 })}
         >
           <svg width="15" height="15" viewBox="0 0 15 15" fill="currentColor">
             <path d="M11 3v9h1.5V3zM3 3v9l6.5-4.5z" />

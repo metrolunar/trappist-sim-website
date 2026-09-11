@@ -7,12 +7,17 @@
  * read and mutate cross-cutting state (active tab + the shared clock/transport),
  * so all three tabs observe one clock and switching tabs never resets it.
  *
- * In the Milestone A shell the transport toggles are live but time does not yet
- * advance — the deterministic integration loop lands in Milestone B. See
- * docs/design-audit.md ("Temporary placeholders").
+ * The reducer owns all clock math (tick, step, reverse, reset). The single
+ * animation loop that feeds it real-time frame deltas lives in AppState.tsx.
  */
 import { createContext, useContext, type Dispatch } from 'react';
-import { INITIAL_CLOCK, SPEEDS_DAYS_PER_SEC, type ClockState } from '../sim/clock';
+import {
+  INITIAL_CLOCK,
+  SPEEDS_DAYS_PER_SEC,
+  STEP_DAYS,
+  frameDeltaDays,
+  type ClockState,
+} from '../sim/clock';
 
 export type TabId = 'topdown' | 'known' | 'spec';
 
@@ -31,24 +36,43 @@ export type Action =
   | { type: 'togglePlay' }
   | { type: 'toggleReverse' }
   | { type: 'setSpeed'; index: number }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  /** One real-time animation frame; advances model time when playing. */
+  | { type: 'tick'; dtSeconds: number }
+  /** Fixed step of the model clock; pauses playback (dir = +1 or −1). */
+  | { type: 'step'; dir: 1 | -1 };
 
 export function reducer(state: AppState, action: Action): AppState {
+  const { clock } = state;
   switch (action.type) {
     case 'setTab':
       return state.tab === action.tab ? state : { ...state, tab: action.tab };
     case 'togglePlay':
-      return { ...state, clock: { ...state.clock, playing: !state.clock.playing } };
+      return { ...state, clock: { ...clock, playing: !clock.playing } };
     case 'toggleReverse':
-      return { ...state, clock: { ...state.clock, reversed: !state.clock.reversed } };
+      // Reversing changes direction only; model time does not jump.
+      return { ...state, clock: { ...clock, reversed: !clock.reversed } };
     case 'setSpeed': {
       if (action.index < 0 || action.index >= SPEEDS_DAYS_PER_SEC.length) return state;
-      return { ...state, clock: { ...state.clock, speedIndex: action.index } };
+      return { ...state, clock: { ...clock, speedIndex: action.index } };
     }
     case 'reset':
-      // Clock integration (and thus a non-zero simDays) arrives in Milestone B;
-      // reset returns the clock to T+0 and stops playback, keeping the speed.
-      return { ...state, clock: { ...INITIAL_CLOCK, speedIndex: state.clock.speedIndex } };
+      // Return model time to T+0 and stop playback, keeping the selected speed.
+      return { ...state, clock: { ...INITIAL_CLOCK, speedIndex: clock.speedIndex } };
+    case 'tick': {
+      // Ignore stray frames while paused (the loop should not dispatch these,
+      // but guarding keeps the reducer correct on its own).
+      if (!clock.playing) return state;
+      const delta = frameDeltaDays(action.dtSeconds, clock.speedIndex, clock.reversed);
+      if (delta === 0) return state;
+      return { ...state, clock: { ...clock, simDays: clock.simDays + delta } };
+    }
+    case 'step':
+      // A documented, repeatable nudge that pauses playback.
+      return {
+        ...state,
+        clock: { ...clock, playing: false, simDays: clock.simDays + action.dir * STEP_DAYS },
+      };
     default:
       return state;
   }

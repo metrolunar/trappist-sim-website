@@ -202,3 +202,81 @@ Console: the only error observed is a Chrome **extension**-injected
 message-channel warning (origin `:0:0`, no app stack); the app itself logs
 nothing. `npm run typecheck`, `npm run lint` (0 warnings), and `npm test`
 (9 tests) all pass.
+
+## 11. Milestone B — data, clock, and Top-Down (implemented)
+
+Milestone B replaces the Top-Down placeholders with the cited dataset, the shared
+clock, and the animated overview. The surface tabs remain Milestone-C
+placeholders.
+
+### 11.1 Data snapshot (cited, separated, derived)
+
+- `src/data/constants.ts` — declared conversion constants (AU, Earth radius,
+  solar radius) used for every derivation.
+- `src/data/trappist.ts` — Agol et al. 2021 posterior periods, semi-major axes
+  (AU), radii (R⊕), and dynamical masses (M⊕); star radius `0.1192 R_sun` and
+  `T_eff ≈ 2,566 K`. Provenance recorded in `TRAPPIST_PROVENANCE`.
+- `src/data/galilean.ts` — JPL mean radii (`phys_par`) and orbital elements
+  (`elem`) for the four moons; Jupiter mean radius. Provenance in
+  `GALILEAN_PROVENANCE`. **Kept in a separate module; the two datasets are never
+  merged.**
+- `src/data/derive.ts` — kilometre diameters, surface gravity (`M / R²` in
+  Earth g), Earth-diameter ratios, and orbital radius in km are **derived** at
+  full precision; only `format*` helpers round, at display time.
+
+**Recorded science corrections vs. the mockup (data):**
+1. Galilean diameters are derived from JPL mean radii, giving Ganymede ⌀5,262 km
+   (mockup 5,268), Callisto ⌀4,821 km (mockup 4,820), Io ⌀3,643 km (mockup
+   3,642). The small deltas trace to source/rounding; the cited JPL radii win.
+2. The Top-Down caption now shows **derived** diameters — star ⌀165,855 km,
+   Jupiter ⌀139,822 km — replacing the mockup's rounded "166,000 / 139,820".
+   (Both remain consistent with the plan; the precise, sourced values are used.)
+3. Cross-system check: h / Callisto orbital-radius ratio computes to **4.918**
+   (plan target ≈ 4.92), asserted in `src/data/data.test.ts`.
+
+### 11.2 One shared clock
+
+- State lives once in the app reducer (`src/state/store.ts`); a single
+  `requestAnimationFrame` loop in `AppStateProvider` feeds it real-time frame
+  deltas. **Single-loop guarantee:** the loop is created by one effect keyed on
+  `playing`; its cleanup cancels the prior frame before any new loop starts, so
+  duplicates cannot accumulate (this also absorbs React StrictMode's dev
+  double-invoke). **Background-resume guard:** each frame delta is clamped to
+  `MAX_FRAME_DT_SEC = 0.05 s` (`clampFrameDt`), so returning to a backgrounded
+  tab never credits a large catch-up jump.
+- Controls: pause/play, reverse (direction only — no time jump), reset (→ T+0,
+  stops, keeps speed), and the five speeds `0.02 / 0.10 / 0.50 / 2 / 8` d/s.
+- **Stepping (resolved):** the mockup stepped ±0.05 d *without* pausing; per the
+  plan we adopt the same magnitude but **pause playback on a step**
+  (`STEP_DAYS = 0.05`, `src/sim/clock.ts`). The step buttons, disabled in the
+  shell, are now live.
+- Elapsed readout and "N orbits of b" derive from `simDays` and planet b's cited
+  period (`PLANET_B_PERIOD_DAYS`).
+
+### 11.3 Top-Down overview
+
+- `src/render/Orrery.tsx` — one SVG, fixed `viewBox`, both systems side by side.
+  Orbit rings and marker angles come from the cited radii/periods and the shared
+  clock. **Markers are a fixed illustrative size, deliberately unrelated to the
+  physical radii** (a true-scale planet is sub-pixel here); physical radii live
+  only in the data/tables.
+- `src/sim/scale.ts` — `same` mode uses one identical km/unit for both systems
+  (the larger system sets it); `fit` mode scales each system independently and
+  the SVG discloses "independent scales". Because the whole SVG scales uniformly
+  with its container, scale bars stay correct on resize with no recomputation.
+- The two comparison tables (`ComparisonTables.tsx`) are generated from the data
+  modules and memoised so they are skipped on every clock tick.
+
+Resolves §9 "Initial phases" (explicit illustrative phases in the data,
+disclosed as not a real-date ephemeris) and "Data reconciliation" (cited,
+separated modules).
+
+### 11.4 Milestone B evidence
+
+`npm run typecheck`, `npm run lint` (0 warnings), `npm test` (**37 tests**), and
+`npm run build` all pass; the `dist/` build contains no `anthropic` / `mcp` /
+font-CDN reference. Verified in Chrome via `vite preview`: playback animates both
+systems in lock-step, the clock advances and the b-orbit count updates, Same/Fit
+scale bars render correctly, and the clock persists across tab switches with no
+console errors. Screenshots in `docs/gate-b/`:
+`01-topdown-same-scale.jpg`, `02-topdown-fit-each.jpg`.
