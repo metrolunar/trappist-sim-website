@@ -298,13 +298,25 @@ body,
 .sky-ground {
   fill: #10151a;
 }
+/* The sky background swings from light (day) to near-black (night/ground), so
+ * annotations carry a light halo (paint-order: stroke) behind dark ink: the ink
+ * reads on the light day sky and the halo reads on the dark night sky and ground.
+ */
 .sky-readout {
-  fill: color-mix(in srgb, #10151b 72%, transparent);
+  fill: #0b0f14;
+  stroke: rgba(244, 247, 250, 0.85);
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
   font-size: 13px;
   font-family: var(--font-heading);
 }
 .sky-label {
-  fill: color-mix(in srgb, #10151b 78%, transparent);
+  fill: #0b0f14;
+  stroke: rgba(244, 247, 250, 0.85);
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
   font-family: var(--font-heading);
   font-size: 13px;
 }
@@ -318,6 +330,13 @@ body,
   stroke: var(--color-accent);
   stroke-width: 1.5;
   stroke-dasharray: 3 3;
+}
+/* Non-occluding locator for a body whose true disk is sub-pixel: a hollow ring,
+ * never a fill, so it marks the spot without standing in for the disk's size. */
+.sky-marker {
+  fill: none;
+  stroke: color-mix(in srgb, #f4f7fa 70%, transparent);
+  stroke-width: 1;
 }
 
 /* — surface: picker (SVG) — */

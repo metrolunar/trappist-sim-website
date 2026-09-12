@@ -80,3 +80,28 @@ describe('clock reducer — tab persistence', () => {
     expect(s.clock).toEqual(moved.clock);
   });
 });
+
+describe('reducer — scene selections persist across tab switches', () => {
+  it('setSurface patches the observer selection and setScaleMode the scale', () => {
+    const withSurface = reducer(INITIAL_STATE, {
+      type: 'setSurface',
+      patch: { onPlanet: 'f', lookAt: 'b', lonDeg: -100 },
+    });
+    expect(withSurface.surface).toEqual({ onPlanet: 'f', lookAt: 'b', latDeg: 6, lonDeg: -100 });
+    const withScale = reducer(withSurface, { type: 'setScaleMode', mode: 'fit' });
+    expect(withScale.scaleMode).toBe('fit');
+    // The surface patch is untouched by the scale change.
+    expect(withScale.surface.onPlanet).toBe('f');
+  });
+
+  it('these selections survive a round trip through another tab', () => {
+    // Choose a surface spot and a scale, leave for Top-Down, come back.
+    let s = reducer(INITIAL_STATE, { type: 'setTab', tab: 'known' });
+    s = reducer(s, { type: 'setSurface', patch: { onPlanet: 'f', lookAt: 'b', latDeg: -12 } });
+    s = reducer(s, { type: 'setScaleMode', mode: 'fit' });
+    s = reducer(s, { type: 'setTab', tab: 'topdown' });
+    s = reducer(s, { type: 'setTab', tab: 'known' });
+    expect(s.surface).toEqual({ onPlanet: 'f', lookAt: 'b', latDeg: -12, lonDeg: 82 });
+    expect(s.scaleMode).toBe('fit');
+  });
+});

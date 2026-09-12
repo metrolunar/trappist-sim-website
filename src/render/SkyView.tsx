@@ -16,9 +16,20 @@
  * artwork (neutral measured disks vs. illustrative "eyeball-planet" tints).
  */
 import { useMemo } from 'react';
+import { dot } from '../sim/vec3';
 import type { SceneBody, SkyScene } from '../sim/skyScene';
 
 export type SkyMode = 'known' | 'spec';
+
+/**
+ * Below this projected radius (px) a physical disk is effectively a point, so it
+ * is drawn at its true (sub-pixel) size AND flagged with a small stroke-only
+ * marker so the observer can still find it. The marker never enlarges or fills
+ * the disk, so occlusion stays governed by the physical radius alone.
+ */
+const MIN_VISIBLE_RADIUS_PX = 1.5;
+/** Radius (px) of the non-occluding visibility marker for a sub-pixel disk. */
+const MARKER_RADIUS_PX = 4;
 
 interface SkyViewProps {
   scene: SkyScene;
@@ -59,16 +70,28 @@ export function SkyView({ scene, mode }: SkyViewProps): JSX.Element {
   const H = viewport.heightPx;
 
   // Ground polygon from the projected horizon samples (left → right, then down).
+  // When no horizon sample is in front of the camera, the horizon does not cross
+  // the view at all: the field is entirely above or below it. Looking below the
+  // local horizon (boresight·up < 0) the whole panel is ground; looking above it
+  // the panel is all sky. This keeps the ground from vanishing at the exact
+  // nadir, where every horizon direction lies on the image plane and projects to
+  // nothing.
   const groundPath = useMemo(() => {
-    if (horizon.length < 2) return null;
-    const pts = [...horizon].sort((a, b) => a.x - b.x);
-    const first = pts[0]!;
-    const last = pts[pts.length - 1]!;
-    const d = [`M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`];
-    for (let i = 1; i < pts.length; i++) d.push(`L ${pts[i]!.x.toFixed(1)} ${pts[i]!.y.toFixed(1)}`);
-    d.push(`L ${last.x.toFixed(1)} ${H} L ${first.x.toFixed(1)} ${H} Z`);
-    return d.join(' ');
-  }, [horizon, H]);
+    if (horizon.length >= 2) {
+      const pts = [...horizon].sort((a, b) => a.x - b.x);
+      const first = pts[0]!;
+      const last = pts[pts.length - 1]!;
+      const d = [`M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`];
+      for (let i = 1; i < pts.length; i++) {
+        d.push(`L ${pts[i]!.x.toFixed(1)} ${pts[i]!.y.toFixed(1)}`);
+      }
+      d.push(`L ${last.x.toFixed(1)} ${H} L ${first.x.toFixed(1)} ${H} Z`);
+      return d.join(' ');
+    }
+    // No horizon in view: all-ground when looking below the horizon, else all-sky.
+    const lookingDown = dot(scene.camera.boresight, scene.frame.up) < 0;
+    return lookingDown ? `M 0 0 L ${W} 0 L ${W} ${H} L 0 ${H} Z` : null;
+  }, [horizon, W, H, scene.camera, scene.frame]);
 
   // The look-at target drives the top-left readout and the selection ring.
   const lookAt = bodies.find((b) => isLookAt(b, scene));
@@ -154,23 +177,38 @@ function renderBody(b: SceneBody, mode: SkyMode): JSX.Element {
     );
   }
 
-  // Planet: unlit base disk + lit crescent/gibbous, tinted by mode.
-  const r = Math.max(b.radiusPx, 1.6);
+  // Planet: unlit base disk + lit crescent/gibbous drawn at the TRUE projected
+  // radius (never inflated — the readout must match the disk). A sub-pixel disk
+  // additionally gets a small stroke-only marker so it can still be found; the
+  // marker draws no fill and does not enlarge the disk, so occlusion stays
+  // governed by the physical radius alone.
+  const r = b.radiusPx;
   const tint = mode === 'spec' ? specTint(b.id) : KNOWN_TINT;
-  const showLetter = r >= 1.4;
+  const tiny = r < MIN_VISIBLE_RADIUS_PX;
+  const labelGap = Math.max(r, MARKER_RADIUS_PX) + 4;
   return (
     <g key={b.id}>
-      <circle cx={x} cy={y} r={r} fill={tint.dark} stroke="var(--sky-disk-edge)" strokeWidth={0.6} />
+      <circle
+        className="sky-disk"
+        data-body={b.id}
+        cx={x}
+        cy={y}
+        r={r}
+        fill={tint.dark}
+        stroke="var(--sky-disk-edge)"
+        strokeWidth={0.6}
+      />
       {b.illumFraction > 0.001 && (
         <g transform={`translate(${x} ${y}) rotate(${(b.brightLimbAngle * 180) / Math.PI})`}>
           <path d={litPath(r, b.illumFraction)} fill={tint.lit} />
         </g>
       )}
-      {showLetter && (
-        <text className="sky-label" x={x} y={y - r - 4} textAnchor="middle">
-          {b.label}
-        </text>
+      {tiny && (
+        <circle className="sky-marker" cx={x} cy={y} r={MARKER_RADIUS_PX} aria-hidden="true" />
       )}
+      <text className="sky-label" x={x} y={y - labelGap} textAnchor="middle">
+        {b.label}
+      </text>
     </g>
   );
 }

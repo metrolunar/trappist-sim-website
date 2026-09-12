@@ -18,17 +18,44 @@ import {
   frameDeltaDays,
   type ClockState,
 } from '../sim/clock';
+import type { ScaleMode } from '../sim/scale';
 
 export type TabId = 'topdown' | 'known' | 'spec';
+
+/**
+ * The observer's scene selection, shared by both surface tabs. It lives here —
+ * above the conditionally mounted tabs — so leaving a surface tab for Top-Down
+ * and returning does not discard the chosen planet, target, and spot (the tabs
+ * are unmounted on switch and would otherwise lose their local state).
+ */
+export interface SurfaceState {
+  readonly onPlanet: string;
+  readonly lookAt: string;
+  /** Latitude (degrees) and longitude east of the substellar meridian. */
+  readonly latDeg: number;
+  readonly lonDeg: number;
+}
+
+export const INITIAL_SURFACE: SurfaceState = {
+  onPlanet: 'e',
+  lookAt: 'star',
+  latDeg: 6,
+  lonDeg: 82,
+};
 
 export interface AppState {
   readonly tab: TabId;
   readonly clock: ClockState;
+  /** Top-Down scale toggle — also above the tabs so it survives a tab switch. */
+  readonly scaleMode: ScaleMode;
+  readonly surface: SurfaceState;
 }
 
 export const INITIAL_STATE: AppState = {
   tab: 'topdown',
   clock: INITIAL_CLOCK,
+  scaleMode: 'same',
+  surface: INITIAL_SURFACE,
 };
 
 export type Action =
@@ -40,7 +67,11 @@ export type Action =
   /** One real-time animation frame; advances model time when playing. */
   | { type: 'tick'; dtSeconds: number }
   /** Fixed step of the model clock; pauses playback (dir = +1 or −1). */
-  | { type: 'step'; dir: 1 | -1 };
+  | { type: 'step'; dir: 1 | -1 }
+  /** Top-Down scale mode (persists across tab switches). */
+  | { type: 'setScaleMode'; mode: ScaleMode }
+  /** Patch one or more surface selections (persists across tab switches). */
+  | { type: 'setSurface'; patch: Partial<SurfaceState> };
 
 export function reducer(state: AppState, action: Action): AppState {
   const { clock } = state;
@@ -73,6 +104,10 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         clock: { ...clock, playing: false, simDays: clock.simDays + action.dir * STEP_DAYS },
       };
+    case 'setScaleMode':
+      return state.scaleMode === action.mode ? state : { ...state, scaleMode: action.mode };
+    case 'setSurface':
+      return { ...state, surface: { ...state.surface, ...action.patch } };
     default:
       return state;
   }

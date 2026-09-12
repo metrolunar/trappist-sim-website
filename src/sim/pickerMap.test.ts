@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { spotToDisk, diskToSpot, isDaySpot, mirrorHemisphere, normalizeLon } from './pickerMap';
+import {
+  spotToDisk,
+  diskToSpot,
+  isDaySpot,
+  mirrorHemisphere,
+  mirrorToHemisphere,
+  normalizeLon,
+} from './pickerMap';
 
 const DEG = Math.PI / 180;
+const HALF_PI = Math.PI / 2;
 
 describe('picker coordinate mapping', () => {
   it('substellar and antistellar map to the disk centre', () => {
@@ -58,5 +66,46 @@ describe('picker coordinate mapping', () => {
     expect(mirrorHemisphere(60 * DEG)).toBeCloseTo(120 * DEG, 9);
     expect(mirrorHemisphere(-60 * DEG)).toBeCloseTo(-120 * DEG, 9);
     expect(isDaySpot(mirrorHemisphere(60 * DEG))).toBe(false);
+  });
+});
+
+describe('mirrorToHemisphere — hemisphere toggle honours the ±90° boundary', () => {
+  it('reflects an interior spot to the requested hemisphere at the same latitude', () => {
+    // 120° is on the night side; asking for day reflects it to 60° (day).
+    const day = mirrorToHemisphere(120 * DEG, true);
+    expect(isDaySpot(day)).toBe(true);
+    expect(day).toBeCloseTo(60 * DEG, 9);
+    // 60° is on the day side; asking for night reflects it to 120° (night).
+    const night = mirrorToHemisphere(60 * DEG, false);
+    expect(isDaySpot(night)).toBe(false);
+    expect(night).toBeCloseTo(120 * DEG, 9);
+  });
+
+  it('leaves a spot already on the requested hemisphere unchanged', () => {
+    expect(mirrorToHemisphere(30 * DEG, true)).toBeCloseTo(30 * DEG, 12);
+    expect(mirrorToHemisphere(150 * DEG, false)).toBeCloseTo(150 * DEG, 12);
+  });
+
+  it('places +90° just inside the day hemisphere for Star-facing (was a no-op)', () => {
+    // The exact terminator is a fixed point of the plain reflection, so a naive
+    // mirror returns +90° again and never changes side. The nudge fixes this.
+    expect(mirrorHemisphere(HALF_PI)).toBeCloseTo(HALF_PI, 9); // demonstrates the trap
+    const lon = mirrorToHemisphere(HALF_PI, true);
+    expect(isDaySpot(lon)).toBe(true);
+    expect(lon).toBeGreaterThan(0);
+    expect(lon).toBeLessThan(HALF_PI);
+  });
+
+  it('places −90° just inside the day hemisphere for Star-facing', () => {
+    const lon = mirrorToHemisphere(-HALF_PI, true);
+    expect(isDaySpot(lon)).toBe(true);
+    expect(lon).toBeLessThan(0);
+    expect(lon).toBeGreaterThan(-HALF_PI);
+  });
+
+  it('keeps ±90° on the night side for Dark-side', () => {
+    // 90° classifies as night; Dark-side should keep it night, not flip it.
+    expect(isDaySpot(mirrorToHemisphere(HALF_PI, false))).toBe(false);
+    expect(isDaySpot(mirrorToHemisphere(-HALF_PI, false))).toBe(false);
   });
 });
