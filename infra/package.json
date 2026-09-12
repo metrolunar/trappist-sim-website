@@ -1,0 +1,29 @@
+{
+  "name": "trappist-site-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK app that provisions static hosting (S3 + CloudFront + ACM + Route53) for trappist.lewalabs.com. Infrastructure only; site content is uploaded by scripts/deploy-site.sh.",
+  "bin": {
+    "trappist-site": "bin/trappist-site.js"
+  },
+  "scripts": {
+    "synth": "cdk synth",
+    "diff": "cdk diff --no-change-set",
+    "deploy": "cdk deploy",
+    "bootstrap": "cdk bootstrap",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=18.18 <23"
+  },
+  "devDependencies": {
+    "@types/node": "18.19.50",
+    "aws-cdk": "2.162.1",
+    "ts-node": "10.9.2",
+    "typescript": "5.5.4"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.162.1",
+    "constructs": "10.3.0"
+  }
+}
