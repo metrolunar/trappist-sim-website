@@ -10,7 +10,7 @@
  * labelled as a modeled sky ("Measured sizes · modeled sky"); Speculation adds
  * that its surfaces are illustrative and unconfirmed.
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Blueprint } from '../../render/Blueprint';
 import { SkyView } from '../../render/SkyView';
 import { SurfacePicker } from '../../render/SurfacePicker';
@@ -20,7 +20,7 @@ import { useAppState } from '../../state/store';
 import { PLANET_LABELS } from '../../data/bodies';
 import { formatKm } from '../../data/derive';
 import { buildScene, degToRad } from '../../sim/skyScene';
-import { isDaySpot, mirrorHemisphere } from '../../sim/pickerMap';
+import { isDaySpot, mirrorToHemisphere } from '../../sim/pickerMap';
 import { DEFAULT_HFOV_DEG } from '../../sim/projection';
 
 type SurfaceMode = 'known' | 'spec';
@@ -33,16 +33,17 @@ interface SurfaceTabProps {
 }
 
 export function SurfaceTab({ mode }: SurfaceTabProps): JSX.Element {
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
   const simDays = state.clock.simDays;
 
-  const [onPlanet, setOnPlanet] = useState('e');
-  const [lookAt, setLookAt] = useState('star');
-  // Spot: latitude, and longitude east of the substellar meridian (degrees).
-  // The default sits well toward the terminator so the star hangs low and the
-  // horizon and ground are in frame — a legible opening scene, like the mockup.
-  const [latDeg, setLatDeg] = useState(6);
-  const [lonDeg, setLonDeg] = useState(82);
+  // The observer's scene selection lives in the shared store so it survives a
+  // trip to Top-Down and back (the surface tabs unmount on tab switch). Spot is
+  // a latitude and a longitude east of the substellar meridian, in degrees; the
+  // default sits toward the terminator so the star hangs low and the horizon and
+  // ground are in frame — a legible opening scene, like the mockup.
+  const { onPlanet, lookAt, latDeg, lonDeg } = state.surface;
+  const setLatDeg = (v: number): void => dispatch({ type: 'setSurface', patch: { latDeg: v } });
+  const setLonDeg = (v: number): void => dispatch({ type: 'setSurface', patch: { lonDeg: v } });
 
   const [skyRef, skySize] = useElementSize<HTMLDivElement>();
 
@@ -82,13 +83,29 @@ export function SurfaceTab({ mode }: SurfaceTabProps): JSX.Element {
   const { facts } = scene;
 
   const setHemisphere = (target: 'day' | 'night'): void => {
-    if (target === 'day' && !day) setLonDeg((l) => (mirrorHemisphere(l * RAD) * 180) / Math.PI);
-    if (target === 'night' && day) setLonDeg((l) => (mirrorHemisphere(l * RAD) * 180) / Math.PI);
+    const wantDay = target === 'day';
+    if (isDaySpot(lonDeg * RAD) === wantDay) return; // already there
+    // Reflect across the terminator, preserving latitude. mirrorToHemisphere
+    // guarantees a spot strictly inside the requested hemisphere even when the
+    // current longitude is exactly on the ±90° terminator (where a plain
+    // reflection is a fixed point and would leave the side unchanged).
+    let deg = Math.round((mirrorToHemisphere(lonDeg * RAD, wantDay) * 180) / Math.PI);
+    // Rounding to the integer-degree grid can land back on ±90°; step 1° inside.
+    if (isDaySpot(deg * RAD) !== wantDay) {
+      const sign = deg < 0 ? -1 : 1;
+      deg = wantDay ? sign * 89 : sign * 91;
+    }
+    setLonDeg(deg);
   };
 
   const onPick = (latRad: number, lonRad: number): void => {
-    setLatDeg(Math.round((latRad * 180) / Math.PI));
-    setLonDeg(Math.round((lonRad * 180) / Math.PI));
+    dispatch({
+      type: 'setSurface',
+      patch: {
+        latDeg: Math.round((latRad * 180) / Math.PI),
+        lonDeg: Math.round((lonRad * 180) / Math.PI),
+      },
+    });
   };
 
   return (
@@ -103,8 +120,12 @@ export function SurfaceTab({ mode }: SurfaceTabProps): JSX.Element {
             value={onPlanet}
             onChange={(e) => {
               const v = e.target.value;
-              setOnPlanet(v);
-              if (lookAt === v) setLookAt('star');
+              // Looking-toward excludes the observer's own planet; if the new
+              // planet is the current target, fall back to the star.
+              dispatch({
+                type: 'setSurface',
+                patch: { onPlanet: v, ...(lookAt === v ? { lookAt: 'star' } : {}) },
+              });
             }}
           >
             {PLANET_LABELS.map((p) => (
@@ -121,7 +142,7 @@ export function SurfaceTab({ mode }: SurfaceTabProps): JSX.Element {
             id={`${panelId}-looking`}
             className="input"
             value={lookAt}
-            onChange={(e) => setLookAt(e.target.value)}
+            onChange={(e) => dispatch({ type: 'setSurface', patch: { lookAt: e.target.value } })}
           >
             {lookOptions.map((o) => (
               <option value={o.id} key={o.id}>

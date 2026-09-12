@@ -27,6 +27,15 @@ export const DEFAULT_HFOV_DEG = 40;
 /** Below this |cos| between boresight and the up reference, roll is degenerate. */
 const ROLL_EPS = 1e-6;
 
+/**
+ * Minimum boresight component for a direction to be projectable. A direction on
+ * (or a hair off) the image plane has a near-zero denominator; dividing by it
+ * yields enormous tangent-plane coordinates. Treating anything below this as
+ * "not in front" keeps the horizon and disks finite when the camera looks at (or
+ * a fraction of a degree from) the zenith or nadir.
+ */
+const FRONT_EPS = 1e-6;
+
 /** Orthonormal camera basis. Screen +x follows `right`, screen +y follows `up`. */
 export interface Camera {
   /** Boresight: the viewing direction at the centre of the panel (unit). */
@@ -93,14 +102,16 @@ export function makeViewport(widthPx: number, heightPx: number, hfovRad: number)
 
 /**
  * Gnomonic projection of a direction to panel pixel coordinates (origin at the
- * top-left, +y down). Directions at or behind the image plane are flagged
- * `inFront: false` and given the centre coordinates as a harmless placeholder.
+ * top-left, +y down). Directions at, behind, or within FRONT_EPS of the image
+ * plane are flagged `inFront: false` and given the centre coordinates as a
+ * harmless placeholder (dividing by the near-zero denominator would otherwise
+ * blow up).
  */
 export function project(dir: Vec3, camera: Camera, viewport: Viewport): Projected {
   const cx = viewport.widthPx / 2;
   const cy = viewport.heightPx / 2;
   const denom = dot(dir, camera.boresight);
-  if (denom <= 0) return { x: cx, y: cy, inFront: false };
+  if (denom <= FRONT_EPS) return { x: cx, y: cy, inFront: false };
   const sx = dot(dir, camera.right) / denom;
   const sy = dot(dir, camera.up) / denom;
   return {

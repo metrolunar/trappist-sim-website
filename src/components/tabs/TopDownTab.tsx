@@ -7,7 +7,6 @@
  * the one shared clock; the tables and caption are generated from the cited
  * datasets.
  */
-import { useState } from 'react';
 import { Blueprint } from '../../render/Blueprint';
 import { Orrery } from '../../render/Orrery';
 import { PlanetTable, MoonTable } from './ComparisonTables';
@@ -15,13 +14,14 @@ import { RESONANCE_CHAIN } from '../../data/bodies';
 import { diameterKm, formatKm } from '../../data/derive';
 import { TRAPPIST_STAR } from '../../data/trappist';
 import { JUPITER } from '../../data/galilean';
-import type { ScaleMode } from '../../sim/scale';
+import { useAppState } from '../../state/store';
 
 const STAR_DIAMETER = formatKm(diameterKm(TRAPPIST_STAR));
 const JUPITER_DIAMETER = formatKm(diameterKm(JUPITER));
 
 export function TopDownTab(): JSX.Element {
-  const [scale, setScale] = useState<ScaleMode>('same');
+  const { state, dispatch } = useAppState();
+  const scale = state.scaleMode;
 
   return (
     <div
@@ -42,7 +42,7 @@ export function TopDownTab(): JSX.Element {
                   type="radio"
                   name="scale"
                   checked={scale === 'same'}
-                  onChange={() => setScale('same')}
+                  onChange={() => dispatch({ type: 'setScaleMode', mode: 'same' })}
                 />
                 Same scale
               </label>
@@ -51,7 +51,7 @@ export function TopDownTab(): JSX.Element {
                   type="radio"
                   name="scale"
                   checked={scale === 'fit'}
-                  onChange={() => setScale('fit')}
+                  onChange={() => dispatch({ type: 'setScaleMode', mode: 'fit' })}
                 />
                 Fit each
               </label>
