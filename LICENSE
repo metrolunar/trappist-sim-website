@@ -1,0 +1,27 @@
+TRAPPIST-1 Orrery — Proprietary Software License
+Copyright (c) 2026 Lewa Labs. All rights reserved.
+
+This software and its source code (the "Software") are the confidential and
+proprietary property of Lewa Labs. The Software is made publicly visible solely
+as a capability demonstration for the NASA LIFT event.
+
+No license is granted. Without the prior written permission of Lewa Labs, you
+may NOT copy, modify, merge, publish, distribute, sublicense, create derivative
+works from, or sell copies of the Software, in whole or in part, by any means.
+Viewing the public source repository or the deployed site for evaluation does
+not grant any of the foregoing rights.
+
+Third-party components are licensed separately by their respective owners and are
+NOT covered by this notice. See THIRD-PARTY / asset credits in README.md — in
+particular the Barlow and Barlow Condensed fonts (SIL Open Font License 1.1) and
+the npm dependencies listed in package.json, each under its own upstream license.
+The bundled scientific data is derived from published sources (Agol et al. 2021;
+NASA/JPL Solar System Dynamics) and is cited in-app and in docs/science.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF,
+OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+For licensing inquiries, contact Lewa Labs.
